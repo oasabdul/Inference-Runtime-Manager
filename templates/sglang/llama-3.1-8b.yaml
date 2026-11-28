@@ -1,0 +1,47 @@
+# description: SGLang v0.3.6 serving Llama 3.1 8B Instruct on one GPU
+#
+# Verified against SGLang v0.3.6 ServerArgs:
+#   python3 -m sglang.launch_server --help
+# The lmsysorg/sglang:v0.3.6-cu124 image has no conflicting entrypoint, so the
+# command includes the Python interpreter and module.
+#
+# SGLang v0.3.6 has no --revision flag. model.revision is intentionally omitted;
+# use a local path resolved to a commit via model-artifact-manager when an
+# exact revision is required. This model is gated on Hugging Face: accept the
+# licence and provide HF_TOKEN.
+#
+# Note: mem-fraction-static is SGLang's static memory fraction, not identical to
+# vLLM's gpu-memory-utilization. No model-fit claim is made.
+apiVersion: pai/v1
+kind: InferenceDeployment
+metadata:
+  name: llama-chat
+spec:
+  engine: sglang
+  runtime:
+    image: lmsysorg/sglang:v0.3.6-cu124
+    version: "0.3.6"
+    shm_size: 1gb
+  model:
+    id: meta-llama/Llama-3.1-8B-Instruct
+    source: huggingface
+    dtype: auto
+  resources:
+    gpu_count: 1
+    gpu_device_ids: ["0"]
+    tensor_parallel_size: 1
+    pipeline_parallel_size: 1
+    gpu_memory_utilization: 0.88
+    max_model_len: 8192
+    max_num_seqs: 64
+  serving:
+    host: 127.0.0.1
+    port: 30000
+    served_model_name: llama-3.1-8b
+  env:
+    HF_TOKEN: ${HF_TOKEN:-}
+  health:
+    path: /health
+    timeout_seconds: 5
+    interval_seconds: 10
+    startup_timeout_seconds: 300

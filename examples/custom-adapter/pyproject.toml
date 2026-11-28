@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pai-echo-adapter"
+version = "0.1.0"
+description = "Example third-party runtime adapter for inference-runtime-manager"
+requires-python = ">=3.11"
+dependencies = ["inference-runtime-manager>=0.1.0"]
+
+[project.entry-points."pai.runtime_adapters"]
+echo = "pai_echo_adapter:build_adapter"
+
+[tool.hatch.build.targets.wheel]
+packages = ["pai_echo_adapter"]

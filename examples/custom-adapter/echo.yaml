@@ -1,0 +1,28 @@
+# description: Example plugin adapter serving a static string (not an LLM)
+apiVersion: pai/v1
+kind: InferenceDeployment
+metadata:
+  name: echo
+spec:
+  engine: echo
+  runtime:
+    image: hashicorp/http-echo:1.0.0
+    version: "1.0.0"
+  model:
+    id: echo
+    source: huggingface
+  resources:
+    gpu_count: 0
+    tensor_parallel_size: 1
+    pipeline_parallel_size: 1
+    gpu_memory_utilization: 0.9
+  serving:
+    host: 127.0.0.1
+    port: 18080
+    served_model_name: echo
+  env: {}
+  health:
+    path: /
+    timeout_seconds: 2
+    interval_seconds: 2
+    startup_timeout_seconds: 10

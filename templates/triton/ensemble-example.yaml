@@ -1,0 +1,48 @@
+# description: Triton 24.10 serving a local CPU Python-backend identity model repository
+#
+# Triton exposes the Triton HTTP/gRPC APIs, not the OpenAI API. This template
+# validates the deployment plumbing with the local example repository; chat
+# requires an OpenAI-compatible frontend or gateway translation (repository 03).
+#
+# Verified against Triton 24.10:
+#   tritonserver --model-repository=/models --http-port=8000
+#     --grpc-port=8001 --metrics-port=8002
+#   GET /v2/health/ready
+#   GET /v2/models/<model>/ready
+#
+# The Python identity model is CPU-only, so gpu_count is 0. Increase it and add
+# GPU instance groups in config.pbtxt for GPU backends. The model repository is
+# mounted read-only at /models.
+apiVersion: pai/v1
+kind: InferenceDeployment
+metadata:
+  name: triton-identity
+spec:
+  engine: triton
+  runtime:
+    image: nvcr.io/nvidia/tritonserver:24.10-py3
+    version: "24.10"
+    shm_size: 1gb
+  model:
+    id: identity
+    source: local
+    path: ../../examples/triton-model-repository
+    revision: null
+  resources:
+    gpu_count: 0
+    tensor_parallel_size: 1
+    pipeline_parallel_size: 1
+    gpu_memory_utilization: 0.9
+  serving:
+    host: 127.0.0.1
+    port: 8000
+    grpc_port: 8001
+    metrics_port: 8002
+    served_model_name: identity
+  env: {}
+  volumes: []
+  health:
+    path: /v2/health/ready
+    timeout_seconds: 5
+    interval_seconds: 10
+    startup_timeout_seconds: 120

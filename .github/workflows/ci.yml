@@ -1,0 +1,65 @@
+name: CI
+
+"on":
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Create environment and install
+        run: |
+          uv venv --python ${{ matrix.python-version }}
+          uv pip install -e '.[dev]'
+      - name: Check lockfile is current
+        run: uv lock --check
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Type check
+        run: uv run mypy src
+      - name: Unit tests
+        run: uv run pytest -m "not integration and not gpu" -q
+      - name: Validate and render templates
+        run: |
+          for file in templates/*/*.yaml; do
+            echo "rendering $file"
+            uv run inference-runtime render -f "$file" --dry-run > /dev/null
+          done
+      - name: Package build
+        run: uv build
+      - name: Verify wheel contains templates and example model
+        run: |
+          python - <<'PY'
+          import glob, zipfile
+          wheel = glob.glob("dist/*.whl")[0]
+          with zipfile.ZipFile(wheel) as archive:
+              names = archive.namelist()
+          required = [
+              "inference_runtime_manager/templates/vllm/qwen2.5-7b.yaml",
+              "inference_runtime_manager/templates/sglang/llama-3.1-8b.yaml",
+              "inference_runtime_manager/templates/triton/ensemble-example.yaml",
+              "inference_runtime_manager/templates/dynamo/qwen2.5-7b.yaml",
+              "inference_runtime_manager/examples/triton-model-repository/identity/config.pbtxt",
+          ]
+          missing = [name for name in required if name not in names]
+          if missing:
+              raise SystemExit(f"wheel is missing: {missing}")
+          print(f"wheel OK: {wheel}")
+          PY

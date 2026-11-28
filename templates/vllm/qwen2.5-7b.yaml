@@ -1,0 +1,45 @@
+# description: vLLM v0.6.3 serving Qwen2.5-7B-Instruct on one GPU
+#
+# Tested flag names come from vLLM v0.6.3:
+#   python3 -m vllm.entrypoints.openai.api_server --help
+# The vllm/vllm-openai image entrypoint is the API server, so the rendered
+# Compose command contains flags only.
+#
+# Prerequisites: NVIDIA driver, NVIDIA Container Toolkit, Docker Compose v2,
+# and enough GPU memory for the model plus KV cache. No model-fit claim is made.
+# HF_TOKEN is optional for this public model.
+apiVersion: pai/v1
+kind: InferenceDeployment
+metadata:
+  name: qwen-chat
+spec:
+  engine: vllm
+  runtime:
+    image: vllm/vllm-openai:v0.6.3
+    version: "0.6.3"
+    shm_size: 1gb
+  model:
+    id: Qwen/Qwen2.5-7B-Instruct
+    source: huggingface
+    revision: main
+    dtype: auto
+  resources:
+    gpu_count: 1
+    gpu_device_ids: ["0"]
+    tensor_parallel_size: 1
+    pipeline_parallel_size: 1
+    gpu_memory_utilization: 0.9
+    max_model_len: 8192
+    max_num_seqs: 64
+  serving:
+    host: 127.0.0.1
+    port: 8000
+    served_model_name: qwen-chat
+  env:
+    HF_TOKEN: ${HF_TOKEN:-}
+    VLLM_LOGGING_LEVEL: INFO
+  health:
+    path: /health
+    timeout_seconds: 5
+    interval_seconds: 10
+    startup_timeout_seconds: 300

@@ -1,0 +1,57 @@
+# description: Single-node Dynamo v0.6.1 (vLLM backend) serving Qwen2.5-7B-Instruct
+#
+# Verified against ai-dynamo/dynamo v0.6.1 source and quickstart:
+#   nvcr.io/nvidia/ai-dynamo/vllm-runtime:0.6.1
+#   python3 -m dynamo.frontend --http-port 8000
+#   python3 -m dynamo.vllm --model ... --connector none
+#   bundled etcd (bitnamilegacy/etcd:3.6.1) and NATS JetStream (nats:2.11.4)
+#
+# Prerequisites: NGC access (`docker login nvcr.io`), NVIDIA Container Toolkit,
+# Docker Compose v2, and the model licence. Distributed/multi-node Dynamo,
+# disaggregated serving, KV routing, TensorRT-LLM/SGLang backends and GPU
+# Operator are NOT configured or claimed by this single-node profile.
+#
+# etcd and NATS are internal to the Compose project and are not published.
+# Dynamo v0.6.1 frontend authentication is not configured; expose it only
+# through the authenticated gateway.
+apiVersion: pai/v1
+kind: InferenceDeployment
+metadata:
+  name: dynamo-chat
+spec:
+  engine: dynamo
+  runtime:
+    image: nvcr.io/nvidia/ai-dynamo/vllm-runtime:0.6.1
+    version: "0.6.1"
+    shm_size: 1gb
+  model:
+    id: Qwen/Qwen2.5-7B-Instruct
+    source: huggingface
+    revision: main
+  resources:
+    gpu_count: 1
+    gpu_device_ids: ["0"]
+    tensor_parallel_size: 1
+    pipeline_parallel_size: 1
+    gpu_memory_utilization: 0.9
+    max_model_len: 8192
+    max_num_seqs: 64
+  serving:
+    host: 127.0.0.1
+    port: 8000
+    served_model_name: qwen-chat
+  engine_options:
+    backend: vllm
+    connector: none
+    distributed: false
+    namespace: pai
+    etcd_image: bitnamilegacy/etcd:3.6.1
+    nats_image: nats:2.11.4
+    worker_extra_args: ["--enforce-eager"]
+  env:
+    HF_TOKEN: ${HF_TOKEN:-}
+  health:
+    path: /health
+    timeout_seconds: 5
+    interval_seconds: 10
+    startup_timeout_seconds: 600
