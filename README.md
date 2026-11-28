@@ -1,12 +1,12 @@
 # inference-runtime-manager
 
-[![CI](https://github.com/oasabdul/inference-runtime-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/oasabdul/inference-runtime-manager/actions/workflows/ci.yml)
+[![CI](https://github.com/oasabdul/Inference-Runtime-Manager/actions/workflows/ci.yml/badge.svg)](https://github.com/oasabdul/Inference-Runtime-Manager/actions/workflows/ci.yml)
 
-A single CLI to install, render, deploy, inspect, health-check, restart, stop,
-and remove inference runtimes through Docker Compose v2. It does not implement
-an inference engine. It orchestrates existing engines with generated Compose
-files, typed configuration, validation, durable state, and consistent
-lifecycle semantics.
+A single CLI to install, render, deploy, update, inspect, health-check,
+restart, stop, and remove inference runtimes through Docker Compose v2. It does
+not implement an inference engine. It orchestrates existing engines with
+generated Compose files, typed configuration, validation, durable state, and
+consistent lifecycle semantics.
 
 Version `0.1.0`, Python `>=3.11`.
 
@@ -38,7 +38,8 @@ under `$XDG_STATE_HOME/pai/runtimes` (default
   publishing, bind mounts, named Hugging Face cache volumes, health checks,
   labels, and deterministic YAML.
 - Lifecycle commands with state locking, atomic JSON writes, port and state
-  conflict checks, startup readiness polling, and rollback on failed deploy.
+  conflict checks, startup readiness polling, rollback on failed deploy, and
+  transactional in-place image updates that preserve model caches and volumes.
 - Health and model-readiness checks over HTTP with `ok`, `warning`, `error`,
   `unknown` semantics.
 - Redacted log streaming with `--tail` and `--follow`.
@@ -52,7 +53,7 @@ under `$XDG_STATE_HOME/pai/runtimes` (default
 ```text
 cli/            Typer commands, human/JSON output, exit-code mapping
 domain/         Pydantic configuration, validation issues, registry/state models
-application/    Install, deploy, status, health, logs, stop/restart/remove
+application/    Install, deploy, update, status, health, logs, stop/restart/remove
 adapters/       vLLM, SGLang, Triton, Dynamo + registry + adapter interface
 infrastructure/ Subprocess Docker, Compose YAML, state store, httpx, nvidia-smi
 ports/          Protocols for Docker, state, HTTP, clock, ports/GPU/templates
@@ -85,6 +86,7 @@ Docker Engine/Desktop, and Docker Compose v2:
 ```bash
 uv run inference-runtime install vllm --image vllm/vllm-openai:v0.6.3 --yes
 uv run inference-runtime deploy -f templates/vllm/qwen2.5-7b.yaml --yes
+uv run inference-runtime update qwen-chat --image vllm/vllm-openai:v0.6.4 --yes
 uv run inference-runtime status qwen-chat
 uv run inference-runtime health qwen-chat
 uv run inference-runtime logs qwen-chat --tail 100
@@ -182,6 +184,7 @@ inference-runtime list
 inference-runtime engines
 inference-runtime install ENGINE [--dry-run] [--yes] [--image IMAGE]
 inference-runtime deploy -f CONFIG [--dry-run] [--yes] [--name NAME]
+inference-runtime update NAME [--image IMAGE] [--dry-run] [--yes]
 inference-runtime status [NAME] [--json]
 inference-runtime logs NAME [--tail N] [--follow]
 inference-runtime restart NAME [--dry-run] [--yes]
@@ -206,13 +209,21 @@ Exit codes:
 | 3 | usage or configuration error |
 | 4 | unsupported environment or runtime (missing Docker/GPU, unknown engine) |
 
-`stop`, `restart`, and `remove` require `--yes` unless `--dry-run` is used.
-`install` requires `--yes` to pull. `deploy` is non-destructive and does not
-prompt; `--yes` is accepted for automation symmetry.
+`stop`, `restart`, `remove`, and `update` require `--yes` unless `--dry-run` is
+used. `install` requires `--yes` to pull. `deploy` is non-destructive and does
+not prompt; `--yes` is accepted for automation symmetry.
 
 `deploy --dry-run` validates, checks state/port conflicts, renders, and prints
 the Compose document and commands without invoking Docker or writing state.
 `install --dry-run` prints pull commands without invoking Docker.
+`update --dry-run` loads the saved deployment, renders the replacement Compose
+plan, and prints pull/up commands without Docker calls or state writes.
+
+`update NAME` is transactional: it pulls the image, rewrites only the
+deployment's Compose plan, starts the service, and waits for health and model
+readiness. On failure it restores the previous compose/image and restarts the
+previous containers. The deployment name, project, ports, model cache volume,
+and generated state directory are preserved.
 
 See [`docs/usage.md`](docs/usage.md) for detailed examples and JSON schemas.
 
@@ -295,9 +306,10 @@ See [`SECURITY.md`](SECURITY.md) and [`docs/security.md`](docs/security.md).
 
 ## Known limitations (0.1.0)
 
-- No in-place update/rollback command. Update by validating/rendering a new
-  config, removing the old deployment and deploying again. Model caches,
-  images and named cache volumes are preserved.
+- `update` changes the image only. To change model, ports, resources or other
+  configuration, render/validate the new config, remove the deployment and
+  deploy it again. Rollback restores the previous compose/image and restarts
+  the previous containers, but does not verify their health.
 - SGLang v0.3.6 cannot enforce HF revisions or pipeline parallelism; Triton
   parallelism is configured in the model repository, not the CLI.
 - Triton is not OpenAI-compatible and requires a gateway/frontend for chat.

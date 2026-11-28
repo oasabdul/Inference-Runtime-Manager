@@ -55,7 +55,7 @@ def _model_identifier(deployment) -> str:
     return model.id
 
 
-def _build_record(
+def build_record(
     loaded: LoadedDeployment,
     adapter: RuntimeAdapter,
     plan: ComposePlan,
@@ -96,10 +96,12 @@ def _build_record(
     )
 
 
+def compose_up_command(compose_file, project: str) -> str:
+    return f"docker compose -f {compose_file} -p {project} up -d --remove-orphans"
+
+
 def _commands(compose_file, project: str) -> list[str]:
-    return [
-        f"docker compose -f {compose_file} -p {project} up -d --remove-orphans",
-    ]
+    return [compose_up_command(compose_file, project)]
 
 
 def _rollback(
@@ -219,7 +221,7 @@ def deploy(
         check_socket=not dry_run,
     )
     now = services.clock.now()
-    record = _build_record(loaded, adapter, plan, now=now)
+    record = build_record(loaded, adapter, plan, now=now)
     compose_file = services.state.resolve(record.compose_file)
     compose_yaml = render_compose_yaml(plan)
     commands = _commands(compose_file, record.project_name)

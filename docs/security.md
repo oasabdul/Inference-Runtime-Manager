@@ -112,7 +112,7 @@ access as data access. Do not send unredacted logs to public issue trackers.
 Do not open a public issue for a vulnerability or leaked credential. Use the
 repository's private GitHub security advisory flow:
 
-<https://github.com/oasabdul/inference-runtime-manager/security/advisories/new>
+<https://github.com/oasabdul/Inference-Runtime-Manager/security/advisories/new>
 
 Include the affected version (`inference-runtime version`), a minimal
 reproduction that does not contain real secrets, and the impact. Rotate any

@@ -12,7 +12,7 @@
 Please do not disclose vulnerabilities or secrets in a public issue. Use a
 private GitHub security advisory:
 
-<https://github.com/oasabdul/inference-runtime-manager/security/advisories/new>
+<https://github.com/oasabdul/Inference-Runtime-Manager/security/advisories/new>
 
 Include:
 

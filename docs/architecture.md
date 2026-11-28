@@ -13,7 +13,7 @@
 ```text
 cli/            Typer commands, output formatting, exit-code mapping
 domain/         Pydantic config, validation issues, state/registry models
-application/    install, deploy, status, health, logs, stop/restart/remove
+application/    install, deploy, update, status, health, logs, stop/restart/remove
 adapters/       RuntimeAdapter ABC, registry, vLLM/SGLang/Triton/Dynamo
 infrastructure/ Docker subprocess, Compose YAML, FileStateStore, httpx, nvidia-smi
 ports/          Protocols for Docker, state, HTTP, clock, ports/GPU/templates
@@ -71,6 +71,29 @@ load YAML -> interpolate -> Pydantic schema -> adapter validation
 Rollback never removes pre-existing state: a deploy refuses to start when the
 name or deployment directory already exists. If `docker compose down` itself
 fails, the new state directory is preserved for operator inspection.
+
+### Update
+
+```text
+registry entry -> load saved deployment.yaml + compose.yaml
+  -> apply --image or the recorded image
+  -> adapter validation
+  -> render replacement Compose plan (same state dir, project, ports and volumes)
+  -> recorded port checks (skip live bind owned by this deployment)
+  -> [dry-run stops here: print plan/pull/up commands, no side effects]
+  -> Docker probe
+  -> pull every image in the plan
+  -> write new deployment.yaml/compose.yaml/metadata.json
+  -> docker compose up -d --remove-orphans
+  -> poll container + HTTP health + model readiness
+  -> replace registry record (preserve created_at/source_config)
+  -> failure: restore previous files, compose up the previous plan, keep registry
+```
+
+The update is image-focused and reuses the same adapter, Docker runner, state
+store, health poller and Compose renderer as deploy. It never branches on
+engine names. Rollback restores the previous compose/image and restarts the
+previous containers but does not re-run readiness checks against them.
 
 ### Status/health
 
@@ -139,8 +162,8 @@ guarantee that arbitrary user data in engine logs cannot appear.
 
 ## Dry-run invariants
 
-`install --dry-run`, `deploy --dry-run`, `stop --dry-run`, `restart --dry-run`
-and `remove --dry-run`:
+`install --dry-run`, `deploy --dry-run`, `update --dry-run`, `stop --dry-run`,
+`restart --dry-run` and `remove --dry-run`:
 
 - do not call Docker;
 - do not write registry, install or deployment state;

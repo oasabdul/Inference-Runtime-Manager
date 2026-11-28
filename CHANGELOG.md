@@ -5,6 +5,17 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `inference-runtime update NAME [--image IMAGE] [--dry-run] [--yes]` for
+  transactional in-place runtime image updates. The command loads saved state,
+  preserves the deployment name, project, ports, model cache volumes and state
+  directory, pulls the new image, restarts the service and waits for health and
+  model readiness. Failures restore the previous compose/image and restart the
+  previous containers. `--dry-run` performs no Docker calls or state writes.
+
 ## [0.1.0] - 2026-11-28
 
 ### Added
@@ -57,4 +68,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - No built-in authentication for engine endpoints; use the gateway.
 - Docker Compose may pull missing images during deploy if `install` was skipped.
 
-[0.1.0]: https://github.com/oasabdul/inference-runtime-manager/releases/tag/v0.1.0
+[0.1.0]: https://github.com/oasabdul/Inference-Runtime-Manager/releases/tag/v0.1.0

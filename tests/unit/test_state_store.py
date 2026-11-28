@@ -11,6 +11,7 @@ import inference_runtime_manager.infrastructure.atomic as atomic_module
 from inference_runtime_manager.domain.errors import (
     DeploymentConflictError,
     DeploymentNotFoundError,
+    OperationError,
     RegistryCorruptError,
     RegistryError,
 )
@@ -41,6 +42,29 @@ def test_add_get_update_remove_roundtrip(tmp_path: Path, record_factory) -> None
     assert removed.name == "one"
     assert store.read_registry().deployments == {}
     assert (store.root / "registry.json").stat().st_mode & 0o777 == 0o600
+
+
+def test_update_deployment_record_and_read_config(tmp_path: Path, record_factory) -> None:
+    store = FileStateStore(tmp_path / "state")
+    record = record_factory("one")
+    store.create_deployment_dir("one")
+    store.write_deployment_files(
+        "one",
+        raw_config="apiVersion: pai/v1\nkind: InferenceDeployment\n",
+        compose_yaml="name: pai-one\nservices: {}\n",
+        record=record,
+    )
+    store.add_deployment(record)
+    assert store.read_deployment_config("one").startswith("apiVersion: pai/v1")
+
+    updated = record.model_copy(update={"image": "example/engine:v2"})
+    assert store.update_deployment(updated).image == "example/engine:v2"
+    assert store.get_deployment("one").image == "example/engine:v2"
+
+    with pytest.raises(DeploymentNotFoundError):
+        store.update_deployment(record_factory("missing"))
+    with pytest.raises(OperationError, match="deployment.yaml is missing"):
+        store.read_deployment_config("missing-dir")
 
 
 def test_add_duplicate_rejected(tmp_path: Path, record_factory) -> None:

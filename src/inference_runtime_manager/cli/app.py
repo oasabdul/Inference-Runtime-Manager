@@ -44,6 +44,7 @@ from inference_runtime_manager.application.render import (
     write_render_artifacts,
 )
 from inference_runtime_manager.application.status import status_deployments
+from inference_runtime_manager.application.update import update_deployment
 from inference_runtime_manager.application.validation import (
     ValidationOptions,
     validate_deployment,
@@ -424,6 +425,57 @@ def deploy_command(
         return
     typer.echo(f"deployed {outcome.record.name}")
     typer.echo(f"  engine: {outcome.record.engine}")
+    typer.echo(f"  endpoint: {outcome.record.endpoint_url}")
+    typer.echo(f"  health: {outcome.health.state if outcome.health else 'unknown'}")
+    typer.echo(f"  model: {outcome.health.model.state if outcome.health else 'unknown'}")
+    typer.echo(f"  state: {_context(ctx).state_dir / outcome.record.state_dir}")
+
+
+@command("update")
+@guarded
+def update_command(
+    ctx: typer.Context,
+    name: Annotated[str, typer.Argument(help="Deployment name.")],
+    image: Annotated[
+        str | None,
+        typer.Option("--image", help="Override the runtime image for this update."),
+    ] = None,
+    dry_run: Annotated[
+        bool,
+        typer.Option(
+            "--dry-run",
+            help="Render and print commands without Docker or state changes.",
+            metavar="",
+        ),
+    ] = False,
+    yes: Annotated[
+        bool, typer.Option("--yes", help="Confirm pulling and replacing the runtime.", metavar="")
+    ] = False,
+) -> None:
+    """Update an existing deployment in place, preserving state and model caches."""
+    outcome = update_deployment(
+        _context(ctx).services,
+        name,
+        image=image,
+        dry_run=dry_run,
+        yes=yes,
+    )
+    echo_issues(outcome.warnings)
+    for note in outcome.plan.notes:
+        typer.echo(f"NOTE: {note}", err=True)
+    if dry_run:
+        typer.echo(f"# update {outcome.record.name} ({outcome.record.engine})")
+        typer.echo(f"# image: {outcome.previous.image} -> {outcome.record.image}")
+        typer.echo(render_compose_yaml(outcome.plan), nl=False)
+        typer.echo("# commands that would run:")
+        for command in outcome.commands:
+            typer.echo(f"$ {command}")
+        typer.echo("dry run: no Docker command was executed and no state was written")
+        return
+    typer.echo(f"updated {outcome.record.name}")
+    typer.echo(f"  image: {outcome.record.image}")
+    if outcome.record.image != outcome.previous.image:
+        typer.echo(f"  previous image: {outcome.previous.image}")
     typer.echo(f"  endpoint: {outcome.record.endpoint_url}")
     typer.echo(f"  health: {outcome.health.state if outcome.health else 'unknown'}")
     typer.echo(f"  model: {outcome.health.model.state if outcome.health else 'unknown'}")

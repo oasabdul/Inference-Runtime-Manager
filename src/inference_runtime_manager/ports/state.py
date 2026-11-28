@@ -33,6 +33,9 @@ class StateStore(Protocol):
     def update_phase(self, name: str, phase: Phase) -> DeploymentRecord:
         """Atomically update the last-known phase."""
 
+    def update_deployment(self, record: DeploymentRecord) -> DeploymentRecord:
+        """Atomically replace a registered deployment record."""
+
     def remove_deployment(self, name: str) -> DeploymentRecord:
         """Remove the registry entry only; files are removed separately."""
 
@@ -59,6 +62,9 @@ class StateStore(Protocol):
 
     def remove_deployment_dir(self, name: str) -> None:
         """Remove only a deployment directory owned by this manager."""
+
+    def read_deployment_config(self, name: str) -> str:
+        """Return the deployment.yaml saved when the deployment was created."""
 
     def append_operation_log(self, name: str, event: dict[str, object]) -> None:
         """Append a redacted JSONL operation event, best effort."""

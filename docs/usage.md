@@ -12,6 +12,7 @@ inference-runtime list [--json]
 inference-runtime engines [--json]
 inference-runtime install ENGINE [--dry-run] [--yes] [--image IMAGE]
 inference-runtime deploy -f CONFIG [--dry-run] [--yes] [--name NAME] [--require-gpu]
+inference-runtime update NAME [--image IMAGE] [--dry-run] [--yes]
 inference-runtime status [NAME] [--json]
 inference-runtime logs NAME [--tail N] [--follow]
 inference-runtime restart NAME [--dry-run] [--yes]
@@ -42,6 +43,7 @@ inference-runtime demo
 ```bash
 uv run inference-runtime install vllm --image vllm/vllm-openai:v0.6.3 --yes
 uv run inference-runtime deploy -f templates/vllm/qwen2.5-7b.yaml --yes
+uv run inference-runtime update qwen-chat --image vllm/vllm-openai:v0.6.4 --yes
 uv run inference-runtime status qwen-chat
 uv run inference-runtime health qwen-chat
 uv run inference-runtime logs qwen-chat --tail 100 --follow
@@ -51,9 +53,9 @@ uv run inference-runtime remove qwen-chat --yes
 ```
 
 `deploy` is non-destructive: it does not prompt, and `--yes` is accepted for
-automation symmetry but has no effect. `install`, `stop`, `restart` and
-`remove` require `--yes` outside dry-run. If a pull/removal/stop is not
-confirmed, the CLI exits 3 before side effects.
+automation symmetry but has no effect. `install`, `stop`, `restart`, `remove`
+and `update` require `--yes` outside dry-run. If a pull/update/removal/stop is
+not confirmed, the CLI exits 3 before side effects.
 
 ## `install`
 
@@ -248,22 +250,43 @@ and installed images. `demo` runs the full lifecycle with fake Docker, HTTP,
 clock, port and GPU doubles in a temp state directory, so it requires no Docker
 daemon or GPU. `version` prints CLI, Python and adapter names.
 
-## Updating a deployment
+## `update`
 
-`0.1.0` has no in-place update or rollback command. The safe procedure is:
+```bash
+inference-runtime update qwen-chat --image vllm/vllm-openai:v0.6.4 --yes
+inference-runtime update qwen-chat --dry-run
+inference-runtime update qwen-chat --image vllm/vllm-openai:v0.6.4 --dry-run
+```
 
-1. pull the new image with `install` (or pre-pull it);
-2. edit the deployment YAML (image, version, args);
-3. stop and remove the old deployment with `remove NAME --yes`;
-4. deploy the new configuration.
+`update` loads the deployment saved in the state directory, keeps the existing
+name, project, ports, model source/cache volume and state directory, and
+renders a replacement Compose plan. `--image` overrides the runtime image for
+this update; without it the currently recorded image is reused.
 
-`remove` does not delete model caches, volumes or images. The named Hugging Face
-cache volume is preserved, and local model paths are user-owned. Remove refuses
-while another deployment shares a port/model path, so remove the dependent
-deployment first or change the resource. Run `render`/`validate` before the
-replacement deploy to catch configuration errors. A future release can add a
-transactional update command; do not script a partial update that leaves two
-registries or two sets of containers under one name.
+1. Validate the saved configuration and image override against the adapter.
+2. Render Compose and check recorded port reservations (the live socket is
+   skipped because this deployment already owns its port).
+3. Pull every image referenced by the new plan.
+4. Write the new Compose/config/metadata and run `docker compose up -d
+   --remove-orphans`.
+5. Wait for HTTP health and model readiness.
+6. Atomically replace the registry record with the new image.
+
+`--dry-run` prints the rendered Compose document and pull/up commands without
+calling Docker or writing state. A real update requires `--yes`.
+
+If validation, pull, Compose start, health, readiness, or the final state write
+fails, the previous compose/config/metadata are restored, the previous
+containers are started again, the registry record is left unchanged, and the
+command exits 1 with the original error and rollback status. Rollback restores
+the previous files and service but does not re-run readiness checks against the
+old version.
+
+Model caches, named Hugging Face volumes, local model paths and Docker images
+are never deleted. `update` changes the image only; to change the model, ports,
+resources or other configuration, use `remove` plus `deploy` (or edit the
+saved state with care). `remove` still refuses while another deployment shares
+a port or model path.
 
 ## State inspection
 

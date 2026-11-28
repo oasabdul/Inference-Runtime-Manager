@@ -179,6 +179,38 @@ def test_deploy_dry_run_no_docker_or_state(cli, fake_services) -> None:
     assert fake_services.state.read_registry().deployments == {}
 
 
+def test_update_requires_yes_dry_run_and_success(cli, fake_services) -> None:
+    assert cli.invoke(app, ["deploy", "-f", _template("vllm")]).exit_code == 0
+    fake_services.docker.calls.clear()
+
+    refused = cli.invoke(app, ["update", "qwen-chat", "--image", "vllm/vllm-openai:v0.6.4"])
+    assert refused.exit_code == 3
+    assert "--yes" in refused.output
+    assert fake_services.docker.calls == []
+
+    preview = cli.invoke(
+        app,
+        ["update", "qwen-chat", "--image", "vllm/vllm-openai:v0.6.4", "--dry-run"],
+    )
+    assert preview.exit_code == 0
+    assert "dry run" in preview.output
+    assert "docker pull vllm/vllm-openai:v0.6.4" in preview.output
+    assert fake_services.docker.calls == []
+
+    updated = cli.invoke(
+        app,
+        ["update", "qwen-chat", "--image", "vllm/vllm-openai:v0.6.4", "--yes"],
+    )
+    assert updated.exit_code == 0, updated.output
+    assert "updated qwen-chat" in updated.output
+    assert fake_services.state.get_deployment("qwen-chat").image == "vllm/vllm-openai:v0.6.4"
+
+
+def test_update_unknown_deployment_exit_3(cli) -> None:
+    result = cli.invoke(app, ["update", "missing", "--dry-run"])
+    assert result.exit_code == 3
+
+
 def test_install_dry_run(cli, fake_services) -> None:
     result = cli.invoke(app, ["install", "vllm", "--dry-run"])
     assert result.exit_code == 0

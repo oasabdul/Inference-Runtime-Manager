@@ -345,6 +345,25 @@ class InferenceDeployment(_StrictModel):
             raise ConfigurationError(f"invalid deployment name override: {name!r}") from exc
         return self.model_copy(update={"metadata": metadata})
 
+    def with_runtime_image(self, image: str) -> InferenceDeployment:
+        try:
+            runtime = RuntimeSpec.model_validate({**self.spec.runtime.model_dump(), "image": image})
+        except Exception as exc:  # pydantic ValidationError
+            raise ConfigurationError(f"invalid runtime image override: {image!r}") from exc
+        spec = self.spec.model_copy(update={"runtime": runtime})
+        return self.model_copy(update={"spec": spec})
+
+
+def dump_deployment(deployment: InferenceDeployment) -> str:
+    """Serialize an effective deployment, including resolved local paths."""
+    return yaml.safe_dump(
+        deployment.model_dump(mode="json", exclude_none=True),
+        sort_keys=False,
+        default_flow_style=False,
+        allow_unicode=True,
+        width=100,
+    )
+
 
 @dataclass(frozen=True)
 class LoadedDeployment:
@@ -453,6 +472,33 @@ def parse_deployment(
     return _resolve_and_check(deployment, base_dir)
 
 
+def load_deployment_text(
+    raw_text: str,
+    *,
+    path: Path,
+    base_dir: Path | None = None,
+    environ: Mapping[str, str] | None = None,
+) -> LoadedDeployment:
+    """Load a saved deployment document, resolving relative paths from base_dir."""
+    selected_base = (base_dir or path.parent).expanduser().resolve()
+    try:
+        data = yaml.safe_load(raw_text)
+    except yaml.YAMLError as exc:
+        raise ConfigurationError(f"invalid YAML in {path}: {exc}") from exc
+    deployment = parse_deployment(
+        data,
+        base_dir=selected_base,
+        environ=environ,
+        field_name=str(path),
+    )
+    return LoadedDeployment(
+        path=path,
+        deployment=deployment,
+        raw_text=raw_text,
+        config_dir=selected_base,
+    )
+
+
 def load_deployment(
     path: str | Path,
     *,
@@ -468,19 +514,4 @@ def load_deployment(
         raw_text = config_path.read_text(encoding="utf-8")
     except OSError as exc:
         raise ConfigurationError(f"cannot read configuration file {config_path}: {exc}") from exc
-    try:
-        data = yaml.safe_load(raw_text)
-    except yaml.YAMLError as exc:
-        raise ConfigurationError(f"invalid YAML in {config_path}: {exc}") from exc
-    deployment = parse_deployment(
-        data,
-        base_dir=config_path.parent,
-        environ=environ,
-        field_name=str(config_path),
-    )
-    return LoadedDeployment(
-        path=config_path,
-        deployment=deployment,
-        raw_text=raw_text,
-        config_dir=config_path.parent,
-    )
+    return load_deployment_text(raw_text, path=config_path, environ=environ)

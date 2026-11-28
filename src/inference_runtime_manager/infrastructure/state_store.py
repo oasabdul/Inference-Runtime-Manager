@@ -18,6 +18,7 @@ from pydantic import ValidationError
 from inference_runtime_manager.domain.errors import (
     DeploymentConflictError,
     DeploymentNotFoundError,
+    OperationError,
     RegistryCorruptError,
     RegistryError,
 )
@@ -188,6 +189,16 @@ class FileStateStore:
             self._write_registry_locked(RegistryDocument(version=1, deployments=deployments))
             return updated
 
+    def update_deployment(self, record: DeploymentRecord) -> DeploymentRecord:
+        with self._locked():
+            document = self._read_registry_locked()
+            if record.name not in document.deployments:
+                raise DeploymentNotFoundError(f"deployment not found: {record.name}")
+            deployments = dict(document.deployments)
+            deployments[record.name] = record
+            self._write_registry_locked(RegistryDocument(version=1, deployments=deployments))
+            return record
+
     def remove_deployment(self, name: str) -> DeploymentRecord:
         with self._locked():
             document = self._read_registry_locked()
@@ -255,6 +266,19 @@ class FileStateStore:
             mode=0o600,
         )
         (target / "logs").mkdir(exist_ok=True, mode=0o700)
+
+    def read_deployment_config(self, name: str) -> str:
+        _safe_name(name)
+        path = self._root / "deployments" / name / "deployment.yaml"
+        if not path.is_file():
+            raise OperationError(
+                f"deployment.yaml is missing for deployment {name}: {path}. "
+                "Refusing to update state; inspect the deployment directory manually."
+            )
+        try:
+            return path.read_text(encoding="utf-8")
+        except OSError as exc:
+            raise OperationError(f"cannot read deployment.yaml for {name}: {exc}") from exc
 
     def remove_deployment_dir(self, name: str) -> None:
         _safe_name(name)

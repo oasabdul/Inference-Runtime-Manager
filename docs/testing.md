@@ -75,6 +75,7 @@ If `nvidia-smi` is missing or reports no GPUs, tests skip.
 | `test_resources.py` | port checks, nvidia-smi CSV parsing, URL/IPv6 helpers |
 | `test_application_install.py` | dry-run, confirmation, image sets, pull failures, records |
 | `test_application_deploy.py` | rollback, dry-run side-effect freedom, conflicts, GPU require, health timeout |
+| `test_application_update.py` | in-place image update, override, dry-run, pull/health rollback, unknown name |
 | `test_lifecycle_status_logs.py` | stop/restart/remove, shared-resource refusal, status, log redaction |
 | `test_application_validation.py` | GPU warnings/errors, image manifest checks, report JSON |
 | `test_ports.py` | recorded/live port conflicts, wildcard overlap, dry-run skip |
@@ -90,6 +91,9 @@ If `nvidia-smi` is missing or reports no GPUs, tests skip.
   files were created.
 - Deploy failure tests assert `up` was attempted, `down` was called, the new
   state directory was removed, and the registry stayed empty.
+- Update failure tests assert the previous compose/config bytes were restored,
+  the previous containers were started again, and the registry image stayed
+  unchanged.
 - Registry corruption tests assert the bytes on disk are unchanged.
 - Adapter contract tests run every built-in against the same interface and
   template schema.
