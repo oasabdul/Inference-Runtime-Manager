@@ -30,9 +30,13 @@ kind: GatewayConfig
 metadata:
   name: local
 spec:
-  listen:
+  server:
     host: 0.0.0.0
     port: 8080
+  auth:
+    enabled: true
+    mode: local
+    keys_file: /etc/pai/secrets/gateway_keys.yaml
   models:
     - alias: qwen-chat
       upstream: http://127.0.0.1:8000
@@ -41,9 +45,10 @@ spec:
       timeout_seconds: 120
 ```
 
-For Triton, the upstream is the Triton HTTP API and requires gateway
-translation. For Dynamo, the upstream is its OpenAI-compatible frontend. Do not
-expose engine ports publicly; bind to loopback and use the gateway's auth.
+`server`, not `listen`, is the gateway 0.1.0 schema. For Triton, the upstream
+is the Triton HTTP API and requires gateway translation. For Dynamo, the
+upstream is its OpenAI-compatible frontend. Do not expose engine ports
+publicly; bind to loopback and use the gateway's auth.
 
 ## Runtime → observability
 
