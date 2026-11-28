@@ -67,7 +67,7 @@ adapter.
 ## Quick start
 
 ```bash
-cd private-ai-infra/inference-runtime-manager
+cd inference-runtime-manager
 uv venv
 uv pip install -e '.[dev]'
 

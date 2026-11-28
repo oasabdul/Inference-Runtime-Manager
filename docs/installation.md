@@ -17,7 +17,7 @@ The CLI itself is host-side Python and does not need a GPU. The deterministic
 ## Install from a checkout
 
 ```bash
-cd private-ai-infra/inference-runtime-manager
+cd inference-runtime-manager
 uv venv
 uv pip install -e '.[dev]'
 ```
