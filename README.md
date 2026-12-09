@@ -307,6 +307,9 @@ See [`SECURITY.md`](SECURITY.md) and [`docs/security.md`](docs/security.md).
 
 ## Known limitations (0.1.0)
 
+See [`docs/roadmap.md`](docs/roadmap.md) for honest near-term work that may
+address some of these limitations.
+
 - `update` changes the image only. To change model, ports, resources or other
   configuration, render/validate the new config, remove the deployment and
   deploy it again. Rollback restores the previous compose/image and restarts
