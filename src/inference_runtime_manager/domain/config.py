@@ -349,7 +349,10 @@ class InferenceDeployment(_StrictModel):
         try:
             runtime = RuntimeSpec.model_validate({**self.spec.runtime.model_dump(), "image": image})
         except Exception as exc:  # pydantic ValidationError
-            raise ConfigurationError(f"invalid runtime image override: {image!r}") from exc
+            details = _format_pydantic_error(exc)
+            raise ConfigurationError(
+                f"invalid runtime image override: {image!r}" + (f":\n{details}" if details else "")
+            ) from exc
         spec = self.spec.model_copy(update={"runtime": runtime})
         return self.model_copy(update={"spec": spec})
 

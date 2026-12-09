@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   model readiness. Failures restore the previous compose/image and restart the
   previous containers. `--dry-run` performs no Docker calls or state writes.
 
+### Changed
+
+- Invalid runtime image overrides now include the underlying validation reason
+  instead of only the rejected value.
+
 ### Tests
 
 - Cover `update` refusing to pull or rewrite state when the generated compose

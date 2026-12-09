@@ -245,6 +245,15 @@ def test_with_name_validates_and_uses_new_name(deployment) -> None:
         renamed.with_name("Bad Name")
 
 
+def test_with_runtime_image_reports_validation_detail(deployment) -> None:
+    loaded = deployment("vllm")
+    updated = loaded.deployment.with_runtime_image("example/engine:v2")
+    assert updated.spec.runtime.image == "example/engine:v2"
+    with pytest.raises(ConfigurationError, match="without whitespace") as excinfo:
+        loaded.deployment.with_runtime_image("bad image")
+    assert "image override" in str(excinfo.value)
+
+
 def test_yaml_example_from_brief_is_accepted(write_deployment) -> None:
     payload = yaml.safe_load(
         """
