@@ -1,0 +1,75 @@
+name: Feature request
+description: Suggest a capability, adapter improvement, CLI change or documentation addition.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please describe the problem first, then the change you would like. The
+        project deliberately keeps engine-specific logic inside adapters, so
+        mention which layer the feature belongs to if you know.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - CLI and output
+        - Configuration and validation
+        - Deployment lifecycle
+        - Health and readiness
+        - State and registry
+        - vLLM adapter
+        - SGLang adapter
+        - Triton adapter
+        - Dynamo adapter
+        - Adapter interface and plugins
+        - Documentation and examples
+        - Testing and CI
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what makes it difficult today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: |
+        Describe the behavior you want. Include command examples, configuration
+        snippets or JSON fields where useful.
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Workarounds, existing upstream features, or a different design.
+    validations:
+      required: false
+  - type: input
+    id: upstream
+    attributes:
+      label: Upstream version or reference
+      description: |
+        For adapter changes, link the pinned engine version and documentation
+        that supports the requested flag or endpoint.
+      placeholder: "vLLM v0.6.4 release notes: https://..."
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and documentation for this request.
+          required: true
+        - label: The request keeps engine-specific behavior out of application lifecycle code.
+          required: false
+        - label: I can help with tests or documentation for this change.
+          required: false
