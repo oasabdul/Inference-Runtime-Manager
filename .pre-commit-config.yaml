@@ -1,0 +1,9 @@
+# Optional local hooks. Run `pre-commit install` once per clone.
+# CI remains the source of truth; these hooks catch the same issues earlier.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format

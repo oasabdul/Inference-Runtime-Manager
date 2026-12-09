@@ -5,7 +5,8 @@
 ```bash
 uv venv
 uv pip install -e '.[dev]'
-uv run pre-commit --version 2>/dev/null || true   # pre-commit is not required
+uv pip install pre-commit
+uv run pre-commit install   # optional; runs ruff and ruff-format on commit
 ```
 
 The project supports Python 3.11, 3.12 and 3.13. CI runs all three.

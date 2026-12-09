@@ -13,6 +13,21 @@ uv run inference-runtime version
 Python 3.11+ is required. Docker/GPU are not required for the default test
 suite.
 
+## Pre-commit hooks (optional)
+
+The repository ships a `.pre-commit-config.yaml` with `ruff` and
+`ruff-format`. Install the hooks once per clone to run the same checks before
+each commit:
+
+```bash
+uv pip install pre-commit
+uv run pre-commit install
+uv run pre-commit run --all-files
+```
+
+Pre-commit is not a required dependency and CI does not depend on it. Use
+`uv run pre-commit run --all-files` to check the whole tree without committing.
+
 ## Before opening a pull request
 
 ```bash
