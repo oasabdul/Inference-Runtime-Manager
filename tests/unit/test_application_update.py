@@ -150,6 +150,25 @@ def test_update_pull_failure_leaves_state_unchanged(fake_services, deployment) -
     assert fake_services.state.get_deployment(record.name).image == record.image
 
 
+def test_update_missing_compose_refuses_before_docker(fake_services, deployment) -> None:
+    record = _deployed(fake_services, deployment)
+    compose_file, config_file = _paths(fake_services.state, record.name)
+    compose_file.unlink()
+    old_config = config_file.read_text(encoding="utf-8")
+
+    with pytest.raises(OperationError, match="compose file is missing"):
+        update_deployment(
+            fake_services,
+            record.name,
+            image="example/engine:v1.2.4",
+            yes=True,
+        )
+
+    assert fake_services.docker.calls == []
+    assert config_file.read_text(encoding="utf-8") == old_config
+    assert fake_services.state.get_deployment(record.name).image == record.image
+
+
 def test_update_unknown_deployment(fake_services) -> None:
     with pytest.raises(DeploymentNotFoundError):
         update_deployment(fake_services, "missing", dry_run=True)
