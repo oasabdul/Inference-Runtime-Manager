@@ -287,7 +287,8 @@ uv run inference-runtime demo
 - Corrupt registry: the CLI refuses to mutate it and reports the path. Restore a
   backup or move `registry.json` aside manually.
 
-More in [`docs/troubleshooting.md`](docs/troubleshooting.md).
+More in [`docs/troubleshooting.md`](docs/troubleshooting.md) and the
+[FAQ](docs/faq.md).
 
 ## Security
 
