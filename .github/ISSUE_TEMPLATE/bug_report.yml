@@ -1,0 +1,90 @@
+name: Bug report
+description: Report a reproducible problem with the CLI, an adapter, state handling or documentation.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please remove tokens, model
+        prompts, completions and other sensitive data from commands and logs
+        before submitting.
+
+        For security vulnerabilities, use the private advisory link on the
+        issue chooser instead of this form.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `inference-runtime version`.
+      placeholder: "inference-runtime 0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Engine
+      description: Which runtime adapter is involved? Choose "not engine-specific" if unsure.
+      options:
+        - vLLM
+        - SGLang
+        - NVIDIA Triton
+        - NVIDIA Dynamo
+        - not engine-specific
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and configuration
+      description: |
+        Include the exact command and a minimal, redacted deployment YAML.
+        Replace secrets with placeholders.
+      render: shell
+      placeholder: |
+        inference-runtime deploy -f deployment.yaml
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened instead? Include the exit code if you have it.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant output
+      description: |
+        Paste redacted CLI output, `status --json`, `health --json` or Compose
+        errors. Do not include API keys, tokens or prompts.
+      render: shell
+    validations:
+      required: false
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python version, Docker and Compose versions, and GPU/driver if relevant.
+      placeholder: "Ubuntu 24.04, Python 3.11, Docker 27.3, Compose 2.30, driver 550"
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and documentation.
+          required: true
+        - label: I removed secrets, tokens, prompts and completions from this report.
+          required: true
+        - label: I can reproduce this with the current `main` branch or the latest release.
+          required: false
